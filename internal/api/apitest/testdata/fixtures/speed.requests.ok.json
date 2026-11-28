@@ -9,7 +9,7 @@
       "data": [
         {
           "calls": 3,
-          "failed": 0.3333333333333333,
+          "failed": 0.3333,
           "method": "GET",
           "p75": 2100,
           "route": "/api/cart",

@@ -11,7 +11,7 @@ stderr 'tlm speed pages'
 # --json is the overview's JSON as is.
 exits 0 tlm speed --json
 stdout '"environment": "production"'
-stdout '"p75": 0.05000000074505806'
+stdout '"p75": 0.05'
 ! stdout 'Slowest'
 
 exits 0 tlm speed pages
@@ -26,7 +26,7 @@ exits 0 tlm speed requests
 stdout '^METHOD  ROUTE      CALLS  FAILED  P75     START$'
 stdout '^GET     /api/cart  3      33%     2\.10 s  120 ms$'
 exits 0 tlm speed requests --json
-stdout '"failed": 0\.3333333333333333'
+stdout '"failed": 0\.3333'
 
 # The drill-downs: the route goes as a query value.
 exits 0 tlm speed page /checkout

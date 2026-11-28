@@ -39,7 +39,7 @@
           "lcp": null,
           "lcp_samples": 0,
           "nav": 840,
-          "nav_cls": 0.020999999716877937,
+          "nav_cls": 0.021,
           "nav_cls_samples": 1,
           "nav_samples": 1,
           "navigation": "soft",

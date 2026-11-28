@@ -2,6 +2,13 @@
 
 What changed in each release of `tlm`, for the people who use it.
 
+## Unreleased
+
+- `tlm speed --json` prints Tlm's numbers rounded, as Tlm now answers:
+  `cls` and `nav_cls` to at most three decimals, shares (`good`,
+  `needs_work`, `poor`, `failed`, `share`) to at most four. Scripts that
+  compared those exactly see the rounded values; the tables don't change.
+
 ## 0.5.1
 
 - `tlm speed` shows `NAV CLS`, the layout shifts in the 500 ms after the

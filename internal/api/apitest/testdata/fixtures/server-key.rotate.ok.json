@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/server-key/rotate",
+    "body": {
+      "stop_now": true
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "environments": [
+        {
+          "environment": "prod",
+          "key": "public",
+          "last_seen_at": "2026-11-13T12:00:00Z"
+        }
+      ],
+      "key": {
+        "created_at": "2026-11-13T12:00:00Z",
+        "created_by": {
+          "id": "UsrAda7Kq2Xp",
+          "last_name": "Lovelace",
+          "name": "Ada"
+        },
+        "hint": "test"
+      },
+      "required": false,
+      "secret": "tlms_test_server_key"
+    }
+  }
+}

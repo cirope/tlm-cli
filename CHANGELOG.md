@@ -4,6 +4,21 @@ What changed in each release of `tlm`, for the people who use it.
 
 ## Unreleased
 
+- New `tlm server-key`: shows the project's server key, whether it's
+  required, and which key each environment's servers use; `create` and
+  `rotate` print a new key's secret once, `require` and `optional` say
+  whether only that key counts as a server, and `remove` deletes it.
+  Replacing a leaked key at once (`rotate --stop-now`), requiring and
+  removing it ask first. Admins.
+- `tlm test` sends the project's server key (`TLM_SERVER_KEY`) in place
+  of the DSN's key, as the Ruby, Node and Elixir packages do, and says so
+  when Tlm refuses it. A `TLM_SERVER_KEY` that isn't a server key is a
+  usage mistake.
+- `tlm test` and `tlm upload` don't follow redirects: Go would have
+  carried the key, or the upload token and the maps, to the same host on
+  another port or scheme. A redirect is reported instead.
+- Built with Go 1.27.5, which fixes security problems in Go's standard
+  library.
 - `tlm speed --json` prints Tlm's numbers rounded, as Tlm now answers:
   `cls` and `nav_cls` to at most three decimals, shares (`good`,
   `needs_work`, `poor`, `failed`, `share`) to at most four. Scripts that

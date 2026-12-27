@@ -73,6 +73,33 @@ type UploadToken struct {
 	Secret     string  `json:"secret"`
 }
 
+// ServerKey is a project's server key state, as its endpoint answers it:
+// whether only that key counts as a server, the key (nil without one)
+// and which key each environment's servers use lately. Creating or
+// rotating a key adds its Secret, shown once.
+type ServerKey struct {
+	Required     bool           `json:"required"`
+	Key          *ServerKeyInfo `json:"key"`
+	Environments []ServerKeyUse `json:"environments"`
+	Secret       string         `json:"secret"`
+}
+
+// ServerKeyInfo is what Tlm keeps of a server key: never the key itself.
+type ServerKeyInfo struct {
+	Hint      string `json:"hint"`
+	CreatedBy *User  `json:"created_by"`
+	CreatedAt string `json:"created_at"`
+}
+
+// ServerKeyUse is one environment whose servers reported in the last
+// day, and the key they use lately: "server", "public", or "both" while
+// some of its servers still use the public one.
+type ServerKeyUse struct {
+	Environment string `json:"environment"`
+	Key         string `json:"key"`
+	LastSeenAt  string `json:"last_seen_at"`
+}
+
 // Origin is an allowed domain: pending, allowed or blocked.
 type Origin struct {
 	Origin    string `json:"origin"`

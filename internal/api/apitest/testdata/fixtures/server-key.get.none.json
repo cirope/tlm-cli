@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/server-key"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "environments": [
+        {
+          "environment": "prod",
+          "key": "public",
+          "last_seen_at": "2026-11-13T12:00:00Z"
+        }
+      ],
+      "key": null,
+      "required": false
+    }
+  }
+}

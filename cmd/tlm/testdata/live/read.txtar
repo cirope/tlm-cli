@@ -26,6 +26,9 @@ stdout '^EMAIL'
 
 exits 0 tlm origins list
 
+exits 0 tlm server-key
+stdout 'server key'
+
 exits 0 tlm signals
 
 # Speed: 0 where Tlm keeps page views, 1 where it doesn't.

@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/invitations",
+    "body": {
+      "email": "carol@example.com"
+    }
+  },
+  "response": {
+    "status": 429,
+    "headers": {
+      "Retry-After": "1800"
+    },
+    "body": {
+      "error": {
+        "code": "too_many_emails",
+        "message": "Your organization has sent too many emails. Try again in an hour."
+      }
+    }
+  }
+}

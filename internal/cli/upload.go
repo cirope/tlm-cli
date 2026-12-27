@@ -152,11 +152,15 @@ func newTestCmd(a *app) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "test",
 		Short: "Send one test event and show Tlm's answer",
-		Long: "Send one test event, the way a server SDK does, to check that the DSN\n" +
-			"works. TLM_ENVIRONMENT and TLM_RELEASE go with it when set.\n\n" +
+		Long: "Send one test event, the way a server SDK does, to check that the\n" +
+			"setup works. TLM_ENVIRONMENT and TLM_RELEASE go with it when set, and\n" +
+			"TLM_SERVER_KEY, when set, is sent in place of the DSN's key: Tlm's\n" +
+			"refusing it is said, not retried.\n\n" +
 			"Exit codes: 0 accepted, 1 refused or unreachable, 2 wrong usage.",
-		Example: "  tlm test --dsn \"$(tlm dsn)\"\n  TLM_DSN=https://tlm_…@tlm.hullop.com tlm test",
-		Args:    noArgs,
+		Example: "  tlm test --dsn \"$(tlm dsn)\"\n" +
+			"  TLM_DSN=https://tlm_…@tlm.hullop.com tlm test\n" +
+			"  TLM_SERVER_KEY=tlms_… TLM_DSN=https://tlm_…@tlm.hullop.com tlm test",
+		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			host, err := a.env.Hostname()
 			if err != nil {
@@ -164,6 +168,7 @@ func newTestCmd(a *app) *cobra.Command {
 			}
 			res, err := sourcemaps.SendTestEvent(cmd.Context(), sourcemaps.TestEventOptions{
 				DSN:         trimmed(cmpOr(dsn, a.env.Getenv("TLM_DSN"))),
+				ServerKey:   sourcemaps.Token(trimmed(a.env.Getenv("TLM_SERVER_KEY"))),
 				Environment: a.env.Getenv("TLM_ENVIRONMENT"),
 				Release:     a.env.Getenv("TLM_RELEASE"),
 				Version:     a.env.Build.Version,

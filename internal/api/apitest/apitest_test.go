@@ -24,7 +24,7 @@ func TestFixturesAreWellFormed(t *testing.T) {
 			t.Errorf("%s: no status", n)
 		}
 		b, _ := json.Marshal(f)
-		for _, prefix := range []string{"tlmp_", "tlmu_"} {
+		for _, prefix := range []string{"tlmp_", "tlmu_", "tlms_"} {
 			for _, part := range strings.Split(string(b), prefix)[1:] {
 				if !strings.HasPrefix(part, "test") {
 					t.Errorf("%s: a %s value that isn't an obvious fake", n, prefix)

@@ -99,6 +99,10 @@ tlm projects create "Web shop" --origin shop.example.com   # and allows its doma
 tlm projects show web
 tlm dsn                              # only the DSN: TLM_DSN=$(tlm dsn)
 
+tlm server-key                       # the project's server key, and which servers use it
+tlm server-key create                # admins; prints the secret once
+tlm server-key rotate                # a new one; the current keeps working for 24 hours
+
 tlm upload-tokens create "GitHub Actions"   # admins; prints the secret once
 tlm upload-tokens create "GitHub Actions" --gh-secret TLM_UPLOAD_TOKEN   # or stores it in GitHub
 tlm upload-tokens list
@@ -125,6 +129,35 @@ origin's events are refused (403). A wildcard matches every subdomain, with
 the same scheme and port, but not the domain itself: allow it too.
 
 Deleting a project and rotating its DSN stay in the web app.
+
+### Server key
+
+The DSN's key is public: anyone who copies it from a web page can pass for
+one of your servers. A **server key** is secret, and only your servers send
+it, in place of the DSN's key. Once you require it, what arrives with the
+public key counts as a web page's.
+
+Set the secret as `TLM_SERVER_KEY` next to `TLM_DSN`, in your servers'
+environment: never in a web page, the DSN or a URL. The Ruby, Node and
+Elixir packages read it on their own, and so does `tlm test`. If Tlm refuses
+it (it was removed or replaced), they log a warning and go on with the DSN's
+key; `tlm test` says so and fails.
+
+Admins manage it with `tlm server-key`, which also shows the key, whether
+it's required, and which key each environment's servers used in the last
+day:
+
+```sh
+tlm server-key create                  # prints the secret, this once
+tlm server-key require                 # only this key counts as a server (asks first)
+tlm server-key optional                # the public key counts as a server again
+tlm server-key rotate                  # a new key; the current one keeps working for 24 hours
+tlm server-key rotate --stop-now       # or stops at once, for one that leaked (asks first)
+tlm server-key remove                  # asks first
+```
+
+Turn requiring on once every environment's servers use the key: errors sent
+with the public key are still kept, within the web pages' limits.
 
 ## Organizations and people
 
@@ -307,7 +340,7 @@ vite build && tlm upload ./dist --release "$GIT_SHA" --delete
 ```
 
 ```sh
-tlm test --dsn "$TLM_DSN"   # sends one test event, the way a server does
+tlm test --dsn "$TLM_DSN"   # sends one test event, the way a server does (with TLM_SERVER_KEY too)
 ```
 
 ## Global flags and environment
@@ -317,6 +350,7 @@ tlm test --dsn "$TLM_DSN"   # sends one test event, the way a server does
 | `--url` | `TLM_URL` | Which Tlm. Default: the one last signed in to, else tlm.hullop.com |
 | `--org`, `--project` | `TLM_ORG`, `TLM_PROJECT` | Which project |
 | | `TLM_TOKEN` | A personal token; always wins over the stored one |
+| | `TLM_SERVER_KEY` | The project's server key; `tlm test` sends it in place of the DSN's key |
 | `--json` | | Tlm's JSON as is |
 | `--lang en\|es` | `TLM_LANG` | Language of Tlm's messages |
 | `-q`, `--quiet` | | Only errors and the essential result |

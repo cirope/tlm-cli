@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -582,5 +583,32 @@ func TestUploadKeepsTheBasePath(t *testing.T) {
 	}
 	if got := srv.received()[0].URL; got != "/tlm/api/sourcemaps" {
 		t.Errorf("path = %q, want /tlm/api/sourcemaps", got)
+	}
+}
+
+// An upload token and the maps are only for Tlm, and Go would carry both
+// to the same host on another port or scheme, or to a subdomain: a
+// redirect is a failure, never followed.
+func TestUploadDoesNotFollowARedirect(t *testing.T) {
+	elsewhere := startServer(t, nil)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, elsewhere.URL+"/api/sourcemaps?x=1#y", http.StatusPermanentRedirect)
+	}))
+	t.Cleanup(srv.Close)
+	dir := writeTree(t, map[string]string{"a.js": "x", "a.js.map": testMap("a.js", nil)})
+	found, err := Find(dir, FindOptions{URLPrefix: "/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := Upload(context.Background(), found.Maps, Options{
+		Release: "r1", Host: srv.URL, Token: testToken, HTTPClient: srv.Client(),
+	})
+	want := "1 map(s) not uploaded: Tlm redirected the upload (HTTP 308) to " + elsewhere.URL + "/api/sourcemaps" +
+		"; tlm didn't follow it, so the upload token isn't sent elsewhere. Check the DSN."
+	if res.OK || len(res.Errors) != 1 || res.Errors[0] != want {
+		t.Errorf("result = %+v, want one error %q", res, want)
+	}
+	if reqs := elsewhere.received(); len(reqs) != 0 {
+		t.Errorf("%d uploads followed the redirect: the token and the maps reached another server", len(reqs))
 	}
 }

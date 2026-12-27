@@ -1,0 +1,101 @@
+env TLM_TOKEN=tlmp_test_token_laptop
+env TLM_ORG=acme
+env TLM_PROJECT=shop
+
+# Without one: what it's for, and how to get one.
+fake-tlm server-key.get.none
+exits 0 tlm server-key
+stdout '^shop has no server key\.$'
+stderr 'anyone who copies it can pass for one of shop''s servers'
+stderr 'Create one with: tlm server-key create'
+
+# With one: who made it, whether it's required, and which key each
+# environment's servers use lately.
+fake-tlm server-key.get.ok
+exits 0 tlm server-key
+stdout '^shop''s server key: tlms_…test, made by Ada Lovelace 5m ago$'
+stdout '^Not required: the DSN''s public key counts as a server too\.$'
+stdout '^Servers in the last day:$'
+stdout '^prod\s+Still uses the public key\s+5m ago$'
+stdout '^production\s+Some servers still use the public key\s+5m ago$'
+stderr '^Once every server uses it: tlm server-key require$'
+
+# The project as an argument; --json is Tlm's JSON as is, without the key.
+exits 0 tlm server-key shop
+stdout '^shop''s server key'
+exits 0 tlm server-key --json
+stdout '"hint": "test"'
+stdout '"required": false'
+! stdout tlms_test
+
+# Create: the secret alone on stdout, for a pipe; the rest on stderr.
+fake-tlm server-key.create.ok
+exits 0 tlm server-key create
+stdout '^tlms_test_server_key$'
+stderr '^Server key for shop \(tlms_…test\):$'
+stderr 'This is the only time it''s shown\. Set it as TLM_SERVER_KEY next to TLM_DSN, in your servers'' environment: never in a web page, the DSN or a URL\.'
+! stderr tlms_test
+
+exits 0 tlm server-key create --json
+stdout '"secret": "tlms_test_server_key"'
+
+# One already.
+fake-tlm server-key.create.exists
+exits 1 tlm server-key create
+stderr '^error: This project already has a server key\. Rotate it\.$'
+
+# Rotate: the current one keeps working for 24 hours. Replace it at once,
+# for one that leaked: asks first.
+fake-tlm server-key.get.ok server-key.rotate.ok
+exits 2 tlm server-key rotate --stop-now
+stderr 'pass --yes'
+exits 0 tlm server-key rotate --stop-now --yes
+stdout '^tlms_test_server_key$'
+
+# Require: asks first, since it changes what counts as a server.
+fake-tlm server-key.get.ok server-key.require.ok
+exits 2 tlm server-key require
+stderr 'pass --yes'
+exits 0 tlm server-key require --yes
+stdout '^Only shop''s server key counts as a server now\.$'
+
+# Remove: asks first.
+fake-tlm server-key.get.ok server-key.remove.ok
+exits 2 tlm server-key remove
+stderr 'pass --yes'
+exits 0 tlm server-key remove --yes
+stdout '^Removed shop''s server key\.$'
+
+# Nothing to rotate, require, relax or remove.
+fake-tlm server-key.get.none
+exits 1 tlm server-key rotate --yes
+stderr '^error: shop has no server key\. Create one with: tlm server-key create$'
+exits 1 tlm server-key remove --yes
+stderr '^error: shop has no server key\. Create one with: tlm server-key create$'
+
+# Removed meanwhile, between reading it and requiring it: Tlm's 404
+# without a key is said the same way.
+fake-tlm server-key.get.ok server-key.require.none
+exits 1 tlm server-key require --yes
+stderr '^error: shop has no server key\. Create one with: tlm server-key create$'
+
+# A new key is shown once, to the person who created it: never logged,
+# not even with -v.
+env TLM_DEBUG=1
+fake-tlm server-key.get.ok server-key.create.ok server-key.rotate.ok
+exits 0 tlm server-key create -v
+stdout '^tlms_test_server_key$'
+stderr 'level=DEBUG msg=request method=POST path=/api/v1/orgs/acme/projects/shop/server-key status=201'
+! stderr tlms_test
+exits 0 tlm server-key rotate --stop-now --yes -v
+stdout '^tlms_test_server_key$'
+stderr 'level=DEBUG msg=request method=POST path=/api/v1/orgs/acme/projects/shop/server-key/rotate status=201'
+! stderr tlms_test
+env TLM_DEBUG=
+
+# Admins only.
+env TLM_TOKEN=tlmp_test_token_bob
+fake-tlm server-key.get.forbidden
+exits 1 tlm server-key
+stderr '^error: Your role here doesn''t allow it\.$'
+stderr '^ask an admin of acme$'

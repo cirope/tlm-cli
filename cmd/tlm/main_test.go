@@ -82,6 +82,7 @@ func TestScripts(t *testing.T) {
 		Cmds: map[string]func(ts *testscript.TestScript, neg bool, args []string){
 			"exits":        exits,
 			"fake-guide":   fakeGuide,
+			"fake-ingest":  fakeIngest,
 			"fake-tlm":     fakeTlm,
 			"fixture-body": fixtureBody,
 		},
@@ -158,10 +159,7 @@ func fakeGuide(ts *testscript.TestScript, neg bool, args []string) {
 	if neg || len(args) != 0 {
 		ts.Fatalf("usage: fake-guide")
 	}
-	// Scripts change directories: the log lives in the script's own, $LOG.
-	logDir := ts.Getenv("WORK")
-	ts.Setenv("LOG", logDir)
-	log, err := os.OpenFile(filepath.Join(logDir, "guide.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	log, err := os.OpenFile(filepath.Join(logDir(ts), "guide.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		ts.Fatalf("fake-guide: %v", err)
 	}
@@ -180,6 +178,75 @@ func fakeGuide(ts *testscript.TestScript, neg bool, args []string) {
 	}))
 	ts.Defer(srv.Close)
 	ts.Setenv("URL", srv.URL)
+}
+
+// logDir is where a script's servers write their logs ($LOG): the
+// script's own directory, since scripts change directories.
+func logDir(ts *testscript.TestScript) string {
+	dir := ts.Getenv("WORK")
+	ts.Setenv("LOG", dir)
+	return dir
+}
+
+// fakeIngest starts a server that answers POST /api/events with the
+// statuses given, in order (the last repeats), and points $DSN at it. A
+// 3xx carries a Location back to the same server, on /elsewhere. It
+// writes one line per request to $LOG/ingest.log: the method, the path,
+// and which kind of key the bearer was, never its value:
+//
+//	fake-ingest 401 202
+func fakeIngest(ts *testscript.TestScript, neg bool, args []string) {
+	if neg || len(args) == 0 {
+		ts.Fatalf("usage: fake-ingest <status>...")
+	}
+	var statuses []int
+	for _, a := range args {
+		n, err := strconv.Atoi(a)
+		if err != nil {
+			ts.Fatalf("fake-ingest: bad status %q", a)
+		}
+		statuses = append(statuses, n)
+	}
+	logPath := filepath.Join(logDir(ts), "ingest.log")
+	_ = os.Remove(logPath)
+	var (
+		mu    sync.Mutex
+		calls int
+	)
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		kind := "other"
+		switch bearer := r.Header.Get("Authorization"); {
+		case strings.HasPrefix(bearer, "Bearer tlms_"):
+			kind = "server-key"
+		case strings.HasPrefix(bearer, "Bearer tlm_"):
+			kind = "dsn-key"
+		}
+		line := fmt.Sprintf("%s %s %s", r.Method, r.URL.Path, kind)
+		if r.URL.RawQuery != "" {
+			line += " (a query string)"
+		}
+		if r.Header.Get("Origin") != "" {
+			line += " (an Origin header)"
+		}
+		mu.Lock()
+		status := statuses[min(calls, len(statuses)-1)]
+		calls++
+		if f, err := os.OpenFile(logPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
+			_, _ = fmt.Fprintln(f, line)
+			_ = f.Close()
+		}
+		mu.Unlock()
+		// A redirect points back at this server, on another path: a client
+		// that followed it would log a second request.
+		if status >= 300 && status < 400 {
+			w.Header().Set("Location", srv.URL+"/elsewhere")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+	}))
+	ts.Defer(srv.Close)
+	ts.Setenv("DSN", strings.Replace(srv.URL, "://", "://tlm_test_key_shop@", 1))
 }
 
 // scriptT adapts a script to what apitest needs. The server's complaints

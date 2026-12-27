@@ -12,6 +12,7 @@
       "environments": [
         "production"
       ],
+      "more_environments": false,
       "period": "week",
       "sample_rates": [
         1.0

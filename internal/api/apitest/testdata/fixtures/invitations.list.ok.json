@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/invitations"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "created_at": "2026-11-13T12:00:00Z",
+          "email": "carol@example.com",
+          "expires_at": "2026-11-13T12:00:00Z",
+          "id": "Jnv7Kq2XpAb2",
+          "invited_by": {
+            "id": "UsrAda7Kq2Xp",
+            "last_name": "Lovelace",
+            "name": "Ada"
+          },
+          "local_access": false,
+          "role": "member"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

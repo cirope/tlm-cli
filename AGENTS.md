@@ -7,12 +7,13 @@ it.
 ## The product, in one paragraph
 
 A developer, their coding agent or CI manages Tlm from the terminal.
-`tlm login` signs in by browser approval. `projects`, `upload-tokens` and
-`origins` set a project up. `issues` reads what broke and settles it,
-`speed` and `signals` show how fast pages are and who reports. `upload`
-sends source maps, `test` one test event. `orgs`, `members` and `audit`
-cover the organization. Output is human-readable by default, `--json`
-for agents and `--markdown` for an AI, with stable exit codes.
+`tlm login` signs in by browser approval. `projects`, `server-key`,
+`upload-tokens` and `origins` set a project up. `issues` reads what broke
+and settles it, `speed` and `signals` show how fast pages are and who
+reports. `upload` sends source maps, `test` one test event. `orgs`,
+`members` and `audit` cover the organization. Output is human-readable by
+default, `--json` for agents and `--markdown` for an AI, with stable exit
+codes.
 
 ## Rules
 
@@ -22,9 +23,10 @@ for agents and `--markdown` for an AI, with stable exit codes.
   right reason, then write the code.
 - **Run the whole gate** (`make check`) before saying something is done.
   Report what ran and what it printed.
-- **Try it for real.** The final check of a command is the built binary
-  against a local Tlm (`http://localhost:4000`). Say plainly what was and
-  wasn't tried.
+- **Try it for real, once allowed.** The final check of a command is the
+  built binary against a local Tlm (`http://localhost:4000`), which takes
+  a go-ahead first (see Safety); until then its fixtures stand in for it.
+  Say plainly what was and wasn't tried.
 - **Ask before deciding the product.** Ask questions with options and a
   recommended default; don't invent new product behaviour.
 
@@ -77,11 +79,15 @@ for agents and `--markdown` for an AI, with stable exit codes.
 
 - **A token never appears** in output, logs, errors, `--verbose`, test
   fixtures or commits. The token type redacts itself.
-- **`TLM_UPLOAD_TOKEN` is read only from the environment.**
+- **`TLM_UPLOAD_TOKEN` and `TLM_SERVER_KEY` are read only from the
+  environment.**
 - **Text from the server is untrusted.** Neutralize control characters
   before printing it to a terminal (`render.Safe`).
 - Tests never touch the developer's real config, keychain or network.
-- Never point tests or experiments at `tlm.hullop.com`. Use a local Tlm.
+- Never point tests or experiments at `tlm.hullop.com`.
+- **Ask first before creating, dropping or migrating any local database**,
+  Tlm's or your own. Tlm's fixtures stand in for a running Tlm; starting
+  one takes a go-ahead.
 
 ### Output
 

@@ -31,7 +31,7 @@ func (e *UsageError) Is(target error) bool { return target == ErrUsage }
 
 func newUsageError(msg string) error { return &UsageError{msg: msg} }
 
-// Token is a secret: an upload token. Every way of
+// Token is a secret: an upload token or a server key. Every way of
 // printing or encoding it shows [redacted] instead; convert it with string()
 // only to send it.
 type Token string

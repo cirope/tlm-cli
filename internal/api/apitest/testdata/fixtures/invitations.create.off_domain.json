@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/invitations",
+    "body": {
+      "email": "carol@example.com"
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "email": [
+            "isn't on your SSO domains: let them enter without SSO"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    }
+  }
+}

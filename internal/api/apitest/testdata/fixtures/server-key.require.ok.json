@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/projects/shop/server-key",
+    "body": {
+      "required": true
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "environments": [],
+      "key": {
+        "created_at": "2026-11-13T12:00:00Z",
+        "created_by": {
+          "id": "UsrAda7Kq2Xp",
+          "last_name": "Lovelace",
+          "name": "Ada"
+        },
+        "hint": "test"
+      },
+      "required": true
+    }
+  }
+}

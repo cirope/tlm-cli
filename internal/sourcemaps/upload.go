@@ -299,6 +299,10 @@ func (u *uploader) send(ctx context.Context, items []prepared) *outcome {
 		if status >= 200 && status < 300 {
 			return nil
 		}
+		if status >= 300 && status < 400 {
+			return &outcome{fatal: true, err: fmt.Sprintf(
+				"Tlm redirected the upload %s; tlm didn't follow it, so the upload token isn't sent elsewhere. Check the DSN.", text)}
+		}
 		if status == http.StatusUnauthorized || status == http.StatusForbidden {
 			return &outcome{
 				err:   fmt.Sprintf("Tlm rejected the upload token (%s). Check TLM_UPLOAD_TOKEN: it must be an upload token (tlmu_…) from this project's settings, not the DSN's key.", text),
@@ -315,7 +319,7 @@ func (u *uploader) send(ctx context.Context, items []prepared) *outcome {
 }
 
 // attempt makes one request. On an answer, text is "HTTP <status>" and the
-// server's message.
+// server's message; for a redirect, where it wanted to send the request.
 func (u *uploader) attempt(ctx context.Context, endpoint string, body []byte, contentType string) (status int, text string, err error) {
 	ctx, cancel := context.WithTimeout(ctx, u.opts.Timeout)
 	defer cancel()
@@ -329,7 +333,7 @@ func (u *uploader) attempt(ctx context.Context, endpoint string, body []byte, co
 	if u.opts.UserAgent != "" {
 		req.Header.Set("User-Agent", u.opts.UserAgent)
 	}
-	resp, err := u.opts.HTTPClient.Do(req)
+	resp, err := unfollowing(u.opts.HTTPClient).Do(req)
 	if err != nil {
 		return 0, "", err
 	}
@@ -337,6 +341,9 @@ func (u *uploader) attempt(ctx context.Context, endpoint string, body []byte, co
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxErrorBody))
 		return resp.StatusCode, "", nil
+	}
+	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
+		return resp.StatusCode, redirectClause(resp, req.URL), nil
 	}
 	return resp.StatusCode, errorOf(resp), nil
 }

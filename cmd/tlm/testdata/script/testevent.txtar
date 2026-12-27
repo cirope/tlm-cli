@@ -7,3 +7,59 @@ stderr 'invalid DSN'
 # Nothing listening: exit 1.
 exits 1 tlm test --dsn http://tlm_test@127.0.0.1:1
 stderr 'couldn''t reach Tlm'
+
+# The project's server key, TLM_SERVER_KEY, goes in place of the DSN's
+# key, in the header only. fake-ingest logs which kind of key each
+# request carried, never its value.
+fake-ingest 202
+exits 0 tlm test --dsn $DSN
+stdout '^Test event sent \(202\)\. Look for "TlmTest" in your project: [0-9a-f-]{36}$'
+cmp $LOG/ingest.log dsn-key.txt
+rm $LOG/ingest.log
+
+env TLM_SERVER_KEY=tlms_test_server_key
+exits 0 tlm test --dsn $DSN
+stdout '^Test event sent \(202\) with the server key\. Look for "TlmTest"'
+cmp $LOG/ingest.log server-key.txt
+! stderr tlms_
+! stdout tlms_test
+rm $LOG/ingest.log
+
+# Pasted with space around it, as secrets often are.
+env TLM_SERVER_KEY=' tlms_test_server_key '
+exits 0 tlm test --dsn $DSN
+stdout 'with the server key'
+cmp $LOG/ingest.log server-key.txt
+
+# Refused: said so, and not tried again with the DSN's key.
+fake-ingest 401
+exits 1 tlm test --dsn $DSN
+stderr '^error: Tlm refused the server key \(HTTP 401\)\. Check TLM_SERVER_KEY against your project''s settings: it may have been removed or replaced\.$'
+cmp $LOG/ingest.log server-key.txt
+! stderr tlms_test
+
+# Not a server key: a usage mistake. Nothing is sent, nothing is shown.
+env TLM_SERVER_KEY=https://tlm_test_key_shop@tlm.test
+fake-ingest 202
+exits 2 tlm test --dsn $DSN
+stderr '^error: TLM_SERVER_KEY isn''t a server key \(expected tlms_…\): check it against your project''s settings\. Your servers ignore it and send with the DSN''s key\.$'
+! stderr 'tlm_test_key_shop'
+! exists $LOG/ingest.log
+
+# A server key belongs in TLM_SERVER_KEY, never in a DSN.
+env TLM_SERVER_KEY=
+exits 2 tlm test --dsn https://tlms_test_server_key@127.0.0.1:1
+stderr '^error: invalid DSN: its key is a server key \(tlms_…\)\. A DSN holds the public key; set the server key as TLM_SERVER_KEY instead\.$'
+! stderr tlms_test
+
+# A redirect is a failure, never followed: Go would carry the key to the
+# same host on another port or scheme.
+fake-ingest 307
+exits 1 tlm test --dsn $DSN
+stderr '^error: Tlm redirected the test event \(HTTP 307\) to http://127\.0\.0\.1:\d+/elsewhere; tlm didn''t follow it, so the key isn''t sent elsewhere\. Check the DSN\.$'
+cmp $LOG/ingest.log dsn-key.txt
+
+-- dsn-key.txt --
+POST /api/events dsn-key
+-- server-key.txt --
+POST /api/events server-key

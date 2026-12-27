@@ -30,9 +30,6 @@ stdout '^Removed bob@example\.com from acme\.$'
 exits 1 tlm members remove ada@example.com -y
 stderr '^error: You cannot remove yourself\.$'
 
-# People are added in the web app.
-exits 2 tlm members invite new@example.com
-stderr 'unknown action "invite"'
 exits 2 tlm members leave
 stderr 'unknown action "leave"'
 

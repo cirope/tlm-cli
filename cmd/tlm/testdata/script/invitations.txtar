@@ -1,0 +1,64 @@
+env TLM_TOKEN=tlmp_test_token_laptop
+env TLM_ORG=acme
+
+# Inviting emails the person a link that lasts seven days; they join once
+# they accept it.
+fake-tlm invitations.create.ok
+exits 0 tlm members invite carol@example.com --role member
+stdout '^Invited carol@example\.com to acme as member \(Jnv7Kq2XpAb2\)\.$'
+exits 0 tlm members invite carol@example.com --role member --json
+stdout '"id": "Jnv7Kq2XpAb2"'
+! stderr 'Invited'
+
+# The pending ones, newest first.
+fake-tlm invitations.list.ok
+exits 0 tlm invitations list
+stdout '^ID\s+EMAIL\s+ROLE\s+WITHOUT SSO\s+INVITED BY\s+EXPIRES$'
+stdout '^Jnv7Kq2XpAb2\s+carol@example\.com\s+member\s+no\s+Ada Lovelace\s+2026-11-13 12:00 \(expired\)$'
+exits 0 tlm invitations list --json
+stdout '"next_cursor": null'
+
+# Sent again, for another seven days.
+fake-tlm invitations.send.ok invitations.send.not_found
+exits 0 tlm invitations send Jnv7Kq2XpAb2
+stdout '^Sent again to carol@example\.com; it expires 2026-11-13 12:00\.$'
+exits 1 tlm invitations send Nope7Kq2XpAb
+stderr '^error: That doesn''t exist, or this token can''t see it\.$'
+
+# Cancelling stops its link: asks first.
+fake-tlm invitations.cancel.ok
+exits 2 tlm invitations cancel Jnv7Kq2XpAb2
+stderr 'pass --yes'
+exits 0 tlm invitations cancel Jnv7Kq2XpAb2 --yes
+stdout '^Cancelled the invitation Jnv7Kq2XpAb2\.$'
+
+# Refusals say why, per address.
+fake-tlm invitations.create.already_member invitations.create.already_invited invitations.create.off_domain
+exits 1 tlm members invite bob@example.com
+stderr '^error: bob@example\.com: Some values aren''t valid\.$'
+stderr '^  email: is already a member of this organization$'
+exits 1 tlm members invite carol@example.com
+stderr '^  email: already has an invitation: you can send it again$'
+exits 1 tlm members invite carol@example.com
+stderr '^  email: isn''t on your SSO domains: let them enter without SSO$'
+
+# Over the email limit: said at once, with how long, and the rest aren't
+# invited.
+fake-tlm invitations.create.too_many_emails
+exits 1 tlm members invite carol@example.com dan@example.com
+stderr '^error: carol@example\.com: Your organization has sent too many emails\. Try again in an hour\.$'
+stderr '^Tlm won''t send more invitation emails for 30 minutes: try again then\.$'
+stderr '^warning: Not invited, since Tlm won''t send more emails for now: carol@example\.com, dan@example\.com$'
+
+# Under --json the error itself says how long to wait, and who wasn't invited.
+exits 1 tlm members invite carol@example.com dan@example.com --json
+stderr '^\{"error":\{"code":"too_many_emails","message":"[^"]*","not_invited":\["carol@example.com","dan@example.com"\],"retry_after":1800\}\}$'
+! stderr 'Not invited'
+! stdout .
+
+# Admins only.
+env TLM_TOKEN=tlmp_test_token_bob
+fake-tlm invitations.create.forbidden
+exits 1 tlm members invite carol@example.com
+stderr '^error: Your role here doesn''t allow it\.$'
+stderr '^ask an admin of acme$'

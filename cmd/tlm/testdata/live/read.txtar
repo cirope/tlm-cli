@@ -24,6 +24,9 @@ stdout '"data"'
 exits 0 tlm members list
 stdout '^EMAIL'
 
+exits 0 tlm invitations list
+stdout '^(ID\s+EMAIL\s+ROLE\s+WITHOUT SSO\s+INVITED BY\s+EXPIRES|No pending invitations in .+\.)$'
+
 exits 0 tlm origins list
 
 exits 0 tlm server-key

@@ -18,6 +18,8 @@ type tlmServer struct {
 	*httptest.Server
 	mu  sync.Mutex
 	got []string
+	// retryAfter is the Retry-After header an answer of that status carries.
+	retryAfter map[int]string
 }
 
 func newTlmServer(t *testing.T, routes map[string]func(body string) (int, string)) *tlmServer {
@@ -36,6 +38,9 @@ func newTlmServer(t *testing.T, routes map[string]func(body string) (int, string
 			return
 		}
 		status, body := answer(string(b))
+		if v, ok := s.retryAfter[status]; ok {
+			w.Header().Set("Retry-After", v)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, body)

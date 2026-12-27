@@ -167,13 +167,26 @@ tlm orgs show acme
 tlm orgs edit acme --name "Acme Labs"        # admins; the slug stays
 
 tlm members list                              # admins
+tlm members invite ana@example.com --role admin   # admins: they join once they accept
 tlm members role bob@example.com admin
 tlm members remove bob@example.com            # asks first, or --yes
+
+tlm invitations list                          # waiting to be accepted (admins)
+tlm invitations send Jnv7Kq2XpAb2             # again, for another seven days
+tlm invitations cancel Jnv7Kq2XpAb2           # asks first, or --yes
 
 tlm audit                                     # who did what (admins)
 ```
 
-People are added in the web app.
+People join by invitation: an admin invites an email address, and the person
+accepts it in a browser within seven days. `--role` is `member` (the default)
+or `admin`. With single sign-on on, an address off the organization's domains
+needs `--local-access`. Someone who is already a member, or already invited,
+is refused: send their invitation again. Tlm emails an address at most 5
+times an hour and an organization 200; past either, `tlm members invite` says
+how long to wait, names the addresses left, and stops. If Tlm fails midway,
+it says which address may have been invited anyway: check with
+`tlm invitations list`.
 
 ## Which project
 

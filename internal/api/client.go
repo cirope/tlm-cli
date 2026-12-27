@@ -216,6 +216,8 @@ func (c *Client) send(ctx context.Context, method string, u *url.URL, payload []
 			}
 			return nil, nil, err
 		}
+		// A quota spent for the hour is for the person to know, not to wait out.
+		spent := resp.StatusCode == http.StatusTooManyRequests && c.parseError(resp, data).Code == "too_many_emails"
 		switch status := resp.StatusCode; {
 		case status == http.StatusPermanentRedirect || status == http.StatusTemporaryRedirect:
 			next, err := c.redirect(u, resp.Header.Get("Location"), status)
@@ -229,7 +231,7 @@ func (c *Client) send(ctx context.Context, method string, u *url.URL, payload []
 			u = next
 		case status < 300:
 			return data, u, nil
-		case status == http.StatusTooManyRequests && !rateRetried && !c.o.NoRetry:
+		case status == http.StatusTooManyRequests && !spent && !rateRetried && !c.o.NoRetry:
 			rateRetried = true
 			wait := retryAfter(resp.Header.Get("Retry-After"))
 			if wait <= 0 {

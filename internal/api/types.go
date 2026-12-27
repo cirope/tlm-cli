@@ -73,6 +73,18 @@ type UploadToken struct {
 	Secret     string  `json:"secret"`
 }
 
+// Invitation is a pending invitation to an organization. InvitedBy is
+// who sent it last; nil if their account was deleted.
+type Invitation struct {
+	ID          string `json:"id"`
+	Email       string `json:"email"`
+	Role        string `json:"role"`
+	LocalAccess bool   `json:"local_access"`
+	InvitedBy   *User  `json:"invited_by"`
+	ExpiresAt   string `json:"expires_at"`
+	CreatedAt   string `json:"created_at"`
+}
+
 // ServerKey is a project's server key state, as its endpoint answers it:
 // whether only that key counts as a server, the key (nil without one)
 // and which key each environment's servers use lately. Creating or

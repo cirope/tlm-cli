@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/cirope/tlm-cli/internal/api"
 	"github.com/cirope/tlm-cli/internal/auth"
@@ -110,6 +112,8 @@ func (a *app) hint(err error) string {
 		return "this token is read-only; create one with write access, or run: tlm login"
 	case errors.Is(err, target.ErrAmbiguous):
 		return "or set a default for this Tlm: tlm use <org>[/<project>]"
+	case errors.As(err, &apiErr) && apiErr.Code == "too_many_emails":
+		return waitText(apiErr.RetryAfter)
 	case errors.As(err, &apiErr) && apiErr.Code == "forbidden":
 		if a.org != "" {
 			return "ask an admin of " + a.org
@@ -119,9 +123,46 @@ func (a *app) hint(err error) string {
 	return ""
 }
 
+// waitText says how long Tlm asks to wait before sending more invitation
+// emails: a quota for the hour, told to the person rather than waited out.
+func waitText(d time.Duration) string {
+	switch {
+	case d <= 0:
+		return "Tlm won't send more invitation emails for now: try again in an hour."
+	case d < time.Minute:
+		return "Tlm won't send more invitation emails for under a minute: try again then."
+	}
+	return fmt.Sprintf("Tlm won't send more invitation emails for %s: try again then.", plural(int(math.Ceil(d.Minutes())), "minute"))
+}
+
+// jsonError is err as the one object --json prints on stderr: the code,
+// the message, the fields, how long Tlm asks to wait when it says, and
+// extra.
+func jsonError(err error, extra map[string]any) []byte {
+	_, kind := classify(err)
+	e := map[string]any{"code": kind, "message": render.Safe(err.Error())}
+	var apiErr *api.Error
+	if errors.As(err, &apiErr) {
+		if len(apiErr.Fields) > 0 {
+			e["fields"] = apiErr.Fields
+		}
+		if apiErr.RetryAfter > 0 {
+			e["retry_after"] = int(apiErr.RetryAfter.Seconds())
+		}
+	}
+	maps.Copy(e, extra)
+	b, _ := json.Marshal(map[string]any{"error": e})
+	return b
+}
+
 // reportError writes err to stderr: "error:" lines, or one JSON object
 // under --json.
 func (a *app) reportError(err error) {
+	a.reportErrorWith(err, nil)
+}
+
+// reportErrorWith is reportError with more in the error under --json.
+func (a *app) reportErrorWith(err error, extra map[string]any) {
 	code, kind := classify(err)
 	if kind == "" || errors.Is(err, context.Canceled) {
 		return
@@ -134,12 +175,7 @@ func (a *app) reportError(err error) {
 	msg := render.Safe(err.Error())
 	w := a.env.Stderr
 	if a.flags.json {
-		e := map[string]any{"code": kind, "message": msg}
-		if len(fields) > 0 {
-			e["fields"] = fields
-		}
-		b, _ := json.Marshal(map[string]any{"error": e})
-		fmt.Fprintf(w, "%s\n", b)
+		fmt.Fprintf(w, "%s\n", jsonError(err, extra))
 		return
 	}
 	fmt.Fprintf(w, "error: %s\n", msg)

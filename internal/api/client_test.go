@@ -349,6 +349,23 @@ func TestRateLimitWaitsRetryAfterOnce(t *testing.T) {
 	})
 }
 
+// too_many_emails is a quota spent for the hour, not a rate limit to wait
+// out: it is answered at once, Retry-After and all.
+func TestSpentEmailQuotaIsNotWaitedOut(t *testing.T) {
+	limited := v1Error(429, "too_many_emails", "Your organization has sent too many emails. Try again in an hour.")
+	limited.headers = map[string]string{"Retry-After": "1800"}
+	f := newFake(t, map[string][]*answer{"POST /orgs/acme/invitations": {limited, ok(`{}`)}})
+	c, sleeps := f.client(t)
+	_, err := c.Send(context.Background(), http.MethodPost, "/orgs/acme/invitations", nil, map[string]string{"email": "a@example.com"}, nil)
+	e := asError(t, err)
+	if e.Code != "too_many_emails" || e.RetryAfter != 30*time.Minute {
+		t.Errorf("error = %+v", e)
+	}
+	if len(*sleeps) != 0 || len(f.calls) != 1 {
+		t.Errorf("slept %v over %d requests, want the one answer", *sleeps, len(f.calls))
+	}
+}
+
 func TestGetsRetryServerAndNetworkErrorsTwice(t *testing.T) {
 	f := newFake(t, map[string][]*answer{"GET /me": {{status: 500}, nil, ok(`{"ok":1}`)}})
 	c, sleeps := f.client(t)

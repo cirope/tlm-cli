@@ -13,8 +13,8 @@ import (
 
 func newMembersCmd(a *app) *cobra.Command {
 	return group(a, "members", "People in the organization (admins)",
-		"  tlm members list\n  tlm members role bob@example.com admin\n  tlm members remove bob@example.com",
-		newMembersListCmd(a), newMembersRoleCmd(a), newMembersRemoveCmd(a))
+		"  tlm members list\n  tlm members invite new@example.com\n  tlm members remove bob@example.com",
+		newMembersListCmd(a), newMembersInviteCmd(a), newMembersRoleCmd(a), newMembersRemoveCmd(a))
 }
 
 // orgClient is a signed-in client and the organization (--org, or the
@@ -39,11 +39,7 @@ func newMembersListCmd(a *app) *cobra.Command {
 			return printList(ctx, a, cl, &l, api.OrgPath(org)+"/members", nil, func(ms []api.Member) string {
 				rows := make([][]string, 0, len(ms))
 				for _, m := range ms {
-					local := "no"
-					if m.LocalAccess {
-						local = "yes"
-					}
-					rows = append(rows, []string{m.Email, m.FullName(), m.Role, local})
+					rows = append(rows, []string{m.Email, m.FullName(), m.Role, yesNo(m.LocalAccess)})
 				}
 				return render.Table([]string{"EMAIL", "NAME", "ROLE", "WITHOUT SSO"}, rows)
 			}, "No members in "+render.Safe(org)+".")
@@ -116,8 +112,8 @@ func newMembersRemoveCmd(a *app) *cobra.Command {
 		Use:   "remove <email>",
 		Short: "Remove someone from the organization",
 		Long: "Remove someone from the organization. Not yourself, the last admin or,\n" +
-			"with single sign-on on, the last who can enter without it. People are\n" +
-			"added in the web app.",
+			"with single sign-on on, the last who can enter without it. People join\n" +
+			"by invitation: tlm members invite.",
 		Example: "  tlm members remove bob@example.com\n  tlm members remove bob@example.com --yes",
 		Args:    argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {

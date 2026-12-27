@@ -11,9 +11,9 @@ A developer, their coding agent or CI manages Tlm from the terminal.
 `upload-tokens` and `origins` set a project up. `issues` reads what broke
 and settles it, `speed` and `signals` show how fast pages are and who
 reports. `upload` sends source maps, `test` one test event. `orgs`,
-`members` and `audit` cover the organization. Output is human-readable by
-default, `--json` for agents and `--markdown` for an AI, with stable exit
-codes.
+`members`, `invitations` and `audit` cover the organization. Output is
+human-readable by default, `--json` for agents and `--markdown` for an AI,
+with stable exit codes.
 
 ## Rules
 

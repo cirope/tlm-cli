@@ -4,6 +4,17 @@ What changed in each release of `tlm`, for the people who use it.
 
 ## Unreleased
 
+- `tlm members invite <email>...` invites people by email (admins), with
+  `--role admin` and `--local-access`. `tlm invitations list`, `send`
+  (again, for another seven days) and `cancel` manage the ones waiting.
+  Past Tlm's email limit for the hour, inviting says how long to wait and
+  stops, naming the addresses left; a run that stops when Tlm fails says
+  which address may have been invited all the same. Under `--json`, such
+  an error carries `retry_after` (seconds), `not_invited` and, when it
+  applies, `uncertain`.
+- `tlm audit` says what happened to an invitation (sent, sent again,
+  accepted, declined, cancelled or expired) instead of "create" and
+  "destroy".
 - New `tlm server-key`: shows the project's server key, whether it's
   required, and which key each environment's servers use; `create` and
   `rotate` print a new key's secret once, `require` and `optional` say

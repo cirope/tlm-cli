@@ -145,4 +145,7 @@ type Audit struct {
 	TokenName *string                    `json:"token_name"`
 	Changes   map[string]json.RawMessage `json:"changes"`
 	CreatedAt string                     `json:"created_at"`
+	// Outcome is how a destroyed invitation ended: accepted, declined,
+	// cancelled or expired.
+	Outcome *string `json:"outcome"`
 }

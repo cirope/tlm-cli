@@ -2,7 +2,7 @@
 
 What changed in each release of `tlm`, for the people who use it.
 
-## Unreleased
+## 0.6.0
 
 - `tlm members invite <email>...` invites people by email (admins), with
   `--role admin` and `--local-access`. `tlm invitations list`, `send`

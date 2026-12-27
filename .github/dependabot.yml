@@ -13,3 +13,8 @@ updates:
     groups:
       go:
         patterns: ["*"]
+    ignore:
+      # 2.16.0 needs gobwas/glob v1, which drops packages GoReleaser's
+      # fileglob imports, and tools/go.mod holds both: go mod tidy fails.
+      - dependency-name: github.com/golangci/golangci-lint/v2
+        versions: ["2.16.x"]
